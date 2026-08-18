@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>战绩统计工具</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, sans-serif;
+        }
+        body {
+            max-width: 760px;
+            margin: 20px auto;
+            padding: 0 15px;
+            background-color: #f5f7fa;
+        }
+        .tab-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            background: #dde2eb;
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover {
+            background:#c9d2e2;
+        }
+        .tab-btn.active {
+            background: #2563eb;
+            color: #fff;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .box {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        h2 {
+            margin-bottom: 16px;
+            color: #222;
+            font-size: 18px;
+        }
+        .stat-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            flex: 1;
+            min-width: 110px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .income {background:#e6f7ef;color:#009952;}
+        .pay {background:#fff0f0;color:#e53935;}
+        .balance {background:#edf2ff;color:#2563eb;}
+        .capital {background:#fff8e6;color:#c27800;}
+        .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        input,select {
+            padding: 10px;
+            border:1px solid #ddd;
+            border-radius:6px;
+            font-size:15px;
+            transition:border 0.2s;
+        }
+        input:focus,select:focus{
+            outline:none;
+            border-color:#2563eb;
+        }
+        .inp-amount {flex:2;min-width:110px;}
+        .inp-desc {flex:3;min-width:140px;}
+        button {
+            padding:10px 16px;
+            border:none;
+            border-radius:6px;
+            background:#2563eb;
+            color:#fff;
+            font-size:15px;
+            cursor:pointer;
+            transition:all 0.2s;
+        }
+        button:hover{
+            background:#1d4ed8;
+        }
+        button:active{
+            transform:scale(0.98);
+        }
+        button.del {
+            background:#e53935;
+            padding:5px 9px;
+            font-size:12px;
+        }
+        button.del:hover{
+            background:#c62828;
+        }
+        .btn-warning{
+            background:#d97706;
+        }
+        .btn-warning:hover{
+            background:#b45309;
+        }
+        .btn-auto-archive{
+            background:#6b7280;
+        }
+        .btn-auto-archive:hover{
+            background:#4b5563;
+        }
+        .list-item {
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            padding:12px 8px;
+            border-bottom:1px solid #eee;
+            gap:8px;
+            border-radius:6px;
+        }
+        .list-item:hover{
+            background:#f8fafc;
+        }
+        .left {flex:1;}
+        .tag {
+            display:inline-block;
+            font-size:12px;
+            padding:2px 6px;
+            border-radius:4px;
+            margin-right:4px;
+            margin-bottom:3px;
+        }
+        .tag-in {background:#e6f7ef;color:#009952;}
+        .tag-out {background:#fff0f0;color:#e53935;}
+        .tag-mode{background:#eef2ff;color:#4338ca;}
+        .money {font-weight:bold;margin:0 6px;text-align:right;min-width:90px;display:inline-block;}
+        .empty {text-align:center;color:#999;padding:32px 0;font-size:15px;}
+        .person-item {
+            display:flex;
+            flex-wrap:wrap;
+            gap:8px;
+            padding:10px 8px;
+            border-bottom:1px solid #f0f0f0;
+            align-items:center;
+            border-radius:6px;
+        }
+        .person-item:hover{
+            background:#f8fafc;
+        }
+        .person-name {font-weight:bold;min-width:100px;}
+        .person-in {color:#009952;min-width:100px;text-align:right;}
+        .person-out {color:#e53935;min-width:100px;text-align:right;}
+        .person-profit {font-weight:bold;min-width:110px;text-align:right;}
+        .profit-positive {color:#009952;}
+        .profit-negative {color:#e53935;}
+        .small-text {font-size:13px;color:#666;margin-top:4px;margin-bottom:8px;}
+        .reset-wrap{
+            margin-top:12px;
+            text-align:right;
+        }
+        .archive-group{
+            margin-bottom:20px;
+            border:1px solid #e2e8f0;
+            border-radius:8px;
+            overflow:hidden;
+        }
+        .archive-header{
+            padding:10px 14px;
+            background:#f1f5f9;
+            font-weight:bold;
+        }
+
+        /* 自定义单选下拉样式 */
+        .filter-header-row{
+            display:flex;
+            align-items:center;
+            gap:16px;
+            margin-bottom:12px;
+        }
+        .multi-select-wrap{
+            position:relative;
+        }
+        .multi-select-btn{
+            border:1px solid #ccc;
+            background:#fff;
+            padding:10px 32px 10px 14px;
+            border-radius:8px;
+            font-size:18px;
+            cursor:pointer;
+            position:relative;
+            min-width:160px;
+        }
+        .multi-select-btn::after{
+            content:"▼";
+            position:absolute;
+            right:12px;
+            top:50%;
+            transform:translateY(-50%);
+            font-size:14px;
+            color:#444;
+        }
+        .multi-select-panel{
+            position:absolute;
+            top:calc(100% + 4px);
+            left:0;
+            background:#fff;
+            border:1px solid #ddd;
+            border-radius:8px;
+            box-shadow:0 4px 12px rgba(0,0,0,0.12);
+            z-index:100;
+            min-width:180px;
+            max-height:240px;
+            overflow-y:auto;
+            display:none;
+            padding:8px;
+        }
+        .multi-select-panel.open{
+            display:block;
+        }
+        .multi-option-item{
+            padding:8px 12px;
+            cursor:pointer;
+            border-radius:4px;
+        }
+        .multi-option-item:hover{
+            background:#f3f4f6;
+        }
+        .multi-option-item.selected{
+            background:#dbeafe;
+            color:#1d4ed8;
+        }
+    </style>
+</head>
+<body>
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('online')">线上录入</button>
+        <button class="tab-btn" onclick="switchTab('offline')">线下录入</button>
+        <button class="tab-btn" onclick="switchTab('query')">数据查询</button>
+    </div>
+
+    <!-- 线上录入页面 -->
+    <div id="page-online" class="page active">
+        <div class="box">
+            <h2>📊 战绩总览（线上）</h2>
+            <div class="form-row">
+                <input id="capitalOnlineInput" type="number" step="0.01" placeholder="输入本金金额">
+                <button onclick="addCapital('online')">添加本金</button>
+                <button class="btn-warning" onclick="subCapital('online')">扣减本金</button>
+            </div>
+            <div class="stat-row">
+                <div class="stat-item capital">
+                    <div>本金总额</div>
+                    <div id="totalCapitalOnline">0.00</div>
+                </div>
+                <div class="stat-item income">
+                    <div>盈利</div>
+                    <div id="totalIncomeOnline">0.00</div>
+                </div>
+                <div class="stat-item pay">
+                    <div>总支出</div>
+                    <div id="totalPayOnline">0.00</div>
+                </div>
+                <div class="stat-item balance">
+                    <div>须赶本</div>
+                    <div id="balanceOnline">0.00</div>
+                </div>
+            </div>
+            <div class="reset-wrap">
+                <button class="btn-auto-archive" onclick="manualArchiveAndReset('online')">自动录入并重置页面</button>
+            </div>
+        </div>
+
+        <div class="box">
+            <h2>✍ 添加线上交易记录</h2>
+            <div class="form-row">
+                <select id="typeOnline">
+                    <option value="income">收入</option>
+                    <option value="pay">支出</option>
+                </select>
+                <input class="inp-amount" id="amountOnline" type="number" step="0.01" placeholder="金额">
+            </div>
+            <div class="form-row">
+                <select id="personSelectOnline">
+                    <option value="">--选择往来人--</option>
+                </select>
+                <input id="personInputOnline" placeholder="或输入往来人姓名">
+            </div>
+            <div class="form-row">
+                <input type="date" id="tradeDateOnline">
+                <input type="time" id="tradeTimeOnline">
+            </div>
+            <div class="form-row">
+                <input class="inp-desc" id="descOnline" type="text" placeholder="备注说明">
+                <button onclick="addRecord('online')">添加记录</button>
+            </div>
+        </div>
+
+        <div class="box">
+            <h2>👤 全部往来人亏损汇总</h2>
+            <div class="small-text">转入=对方给我的钱，转出=我付给对方；亏损只统计我方输给对方的金额，盈利只统计我方赢对方的金额</div>
+            <div id="personAllWrapOnline"></div>
+        </div>
+
+        <div class="box">
+            <div class="filter-header-row">
+                <h2>📜 历史记录</h2>
+                <div class="multi-select-wrap" id="filterWrapOnline">
+                    <button class="multi-select-btn" id="filterBtnOnline" onclick="toggleFilterPanel('online')">全部人员</button>
+                    <div class="multi-select-panel" id="filterPanelOnline"></div>
+                </div>
+            </div>
+            <div id="listWrapOnline"></div>
+        </div>
+    </div>
+
+    <!-- 线下录入页面 -->
+    <div id="page-offline" class="page">
+        <div class="box">
+            <h2>📊 战绩总览（线下）</h2>
+            <div class="form-row">
+                <input id="capitalOfflineInput" type="number" step="0.01" placeholder="输入本金金额">
+                <button onclick="addCapital('offline')">添加本金</button>
+                <button class="btn-warning" onclick="subCapital('offline')">扣减本金</button>
+            </div>
+            <div class="stat-row">
+                <div class="stat-item capital">
+                    <div>本金总额</div>
+                    <div id="totalCapitalOffline">0.00</div>
+                </div>
+                <div class="stat-item income">
+                    <div>盈利</div>
+                    <div id="totalIncomeOffline">0.00</div>
+                </div>
+                <div class="stat-item pay">
+                    <div>总支出</div>
+                    <div id="totalPayOffline">0.00</div>
+                </div>
+                <div class="stat-item balance">
+                    <div>须赶本</div>
+                    <div id="balanceOffline">0.00</div>
+                </div>
+            </div>
+            <div class="reset-wrap">
+                <button class="btn-auto-archive" onclick="manualArchiveAndReset('offline')">自动录入并重置页面</button>
+            </div>
+        </div>
+
+        <div class="box">
+            <h2>✍ 添加线下交易记录</h2>
+            <div class="form-row">
+                <select id="typeOffline">
+                    <option value="income">收入</option>
+                    <option value="pay">支出</option>
+                </select>
+                <input class="inp-amount" id="amountOffline" type="number" step="0.01" placeholder="金额">
+            </div>
+            <div class="form-row">
+                <select id="personSelectOffline">
+                    <option value="">--选择往来人--</option>
+                </select>
+                <input id="personInputOffline" placeholder="或输入往来人姓名">
+            </div>
+            <div class="form-row">
+                <input type="date" id="tradeDateOffline">
+                <input type="time" id="tradeTimeOffline">
+            </div>
+            <div class="form-row">
+                <input class="inp-desc" id="descOffline" type="text" placeholder="备注说明">
+                <button onclick="addRecord('offline')">添加记录</button>
+            </div>
+        </div>
+
+        <div class="box">
+            <h2>👤 全部往来人亏损汇总</h2>
+            <div class="small-text">转入=对方给我的钱，转出=我付给对方；亏损只统计我方输给对方的金额，盈利只统计我方赢对方的金额</div>
+            <div id="personAllWrapOffline"></div>
+        </div>
+
+        <div class="box">
+            <div class="filter-header-row">
+                <h2>📜 历史记录</h2>
+                <div class="multi-select-wrap" id="filterWrapOffline">
+                    <button class="multi-select-btn" id="filterBtnOffline" onclick="toggleFilterPanel('offline')">全部人员</button>
+                    <div class="multi-select-panel" id="filterPanelOffline"></div>
+                </div>
+            </div>
+            <div id="listWrapOffline"></div>
+        </div>
+    </div>
+
+    <!-- 独立：数据查询页面，存放归档历史 -->
+    <div id="page-query" class="page">
+        <div class="box">
+            <h2>🗄️ 完整数据查询（归档记录）</h2>
+            <div class="small-text">每月到期自动归档；归档记录永久保存在这里</div>
+        </div>
+        <div id="archiveContainer"></div>
+    </div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("splitAccountData")) || {
+    online:{records:[],capital:0},
+    offline:{records:[],capital:0}
+};
+//归档存储：key格式 "2026‑08"，保存当月完整记录
+let archiveData = JSON.parse(localStorage.getItem("splitArchiveData")) || {};
+//保存上次归档月份，防止页面反复刷新重复归档
+let lastArchiveMonth = localStorage.getItem("lastArchiveMonth") || "";
+
+//单选，保存选中单个人员，null代表全部
+let filterSelected = {
+    online:null,
+    offline:null
+};
+
+function saveAllData(){
+    localStorage.setItem("splitAccountData", JSON.stringify(data));
+    localStorage.setItem("splitArchiveData", JSON.stringify(archiveData));
+    localStorage.setItem("lastArchiveMonth", lastArchiveMonth);
+}
+
+// 获取当前本地日期时间
+function getNowDateTime(){
+    const d=new Date();
+    const dateStr=d.toISOString().split('T')[0];
+    const hh=String(d.getHours()).padStart(2,'0');
+    const mm=String(d.getMinutes()).padStart(2,'0');
+    const timeStr=`${hh}:${mm}`;
+    return {dateStr,timeStr,now:d};
+}
+
+//获取当月最后一天23:59:59
+function getMonthLastDayEnd(dateObj){
+    const y = dateObj.getFullYear();
+    const m = dateObj.getMonth();
+    const last = new Date(y,m+1, 1, 23,59,59);
+    last.setDate(0);
+    return last;
+}
+
+//返回 yyyy‑MM
+function getMonthKey(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    return `${y}-${m}`;
+}
+
+/**
+ * 归档逻辑：把当前mode的records归档，清空当前页面记录，保留本金
+ */
+function doArchive(mode){
+    const nowObj = new Date();
+    const monthKey = getMonthKey(nowObj);
+    if(!archiveData[monthKey]) archiveData[monthKey] = {online:[], offline:[]};
+    //复制当前记录进归档
+    archiveData[monthKey][mode] = [...data[mode].records];
+    //归档完成，清空当前页面记录，本金不清空
+    data[mode].records = [];
+    filterSelected[mode] = null;
+    lastArchiveMonth = monthKey;
+    saveAllData();
+}
+
+//自动归档检测：打开页面执行，判断当前时间是否已经超过本月最后一天23:59:59，并且本月还未归档
+function checkAutoArchive(){
+    const {now} = getNowDateTime();
+    const monthKey = getMonthKey(now);
+    const monthEnd = getMonthLastDayEnd(now);
+    //如果当前时间大于本月截止时刻，且还没有归档过这个月份
+    if(now > monthEnd && lastArchiveMonth !== monthKey){
+        doArchive('online');
+        doArchive('offline');
+        alert("检测到月份到期，已自动录入归档，当前页面已重置");
+    }
+}
+
+//手动点击【自动录入并重置页面】按钮
+function manualArchiveAndReset(mode){
+    if(!confirm("确认将本月记录归档到数据查询页面，并清空当前页面记录？本金将保留。")) return;
+    doArchive(mode);
+    renderPage(mode);
+    alert("已完成录入归档，页面已重置");
+}
+
+function switchTab(mode){
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    const btns = Array.from(document.querySelectorAll('.tab-btn'));
+    const idx = ['online','offline','query'].indexOf(mode);
+    btns[idx].classList.add('active');
+
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-'+mode).classList.add('active');
+    closeAllFilterPanel();
+    renderPage(mode);
+}
+
+function getAllPersonNames(mode){
+    let names=new Set();
+    data[mode].records.forEach(r=>{
+        if(r.person && r.person.trim()) names.add(r.person.trim());
+    });
+    return Array.from(names);
+}
+
+function fillPersonSelect(mode){
+    const suffix = mode==='online'?'Online':'Offline';
+    const names=getAllPersonNames(mode);
+    const selAdd=document.getElementById('personSelect'+suffix);
+    selAdd.innerHTML=`<option value="">--选择往来人--</option>`;
+    names.forEach(n=>selAdd.innerHTML+=`<option value="${n}">${n}</option>`);
+
+    const panel=document.getElementById('filterPanel'+suffix);
+    panel.innerHTML='';
+    names.forEach(name=>{
+        const checked = filterSelected[mode] === name;
+        panel.innerHTML += `
+        <div class="multi-option-item ${checked?'selected':''}" onclick="togglePersonSelect('${mode}','${name}')">
+            <span>${name}</span>
+        </div>`;
+    });
+    updateFilterBtnText(mode);
+}
+
+function toggleFilterPanel(mode){
+    const suffix = mode==='online'?'Online':'Offline';
+    const panel=document.getElementById('filterPanel'+suffix);
+    const isOpen = panel.classList.contains('open');
+    closeAllFilterPanel();
+    if(!isOpen){
+        fillPersonSelect(mode);
+        panel.classList.add('open');
+    }
+}
+
+function closeAllFilterPanel(){
+    document.querySelectorAll('.multi-select-panel').forEach(el=>el.classList.remove('open'));
+}
+
+//单选逻辑
+function togglePersonSelect(mode,name){
+    if(filterSelected[mode] === name){
+        filterSelected[mode] = null;
+    }else{
+        filterSelected[mode] = name;
+    }
+    fillPersonSelect(mode);
+    updateFilterBtnText(mode);
+    renderPage(mode);
+}
+
+//更新筛选按钮文字
+function updateFilterBtnText(mode){
+    const suffix = mode==='online'?'Online':'Offline';
+    const btn=document.getElementById('filterBtn'+suffix);
+    const sel = filterSelected[mode];
+    if(sel === null){
+        btn.innerText = "全部人员";
+    }else{
+        btn.innerText = sel;
+    }
+}
+
+//往来人汇总统计
+function renderPersonSummary(mode){
+    const suffix = mode==='online'?'Online':'Offline';
+    const wrap=document.getElementById('personAllWrap'+suffix);
+    const names=getAllPersonNames(mode);
+    if(names.length===0){
+        wrap.innerHTML=`<div class="empty">📭 暂无往来人记录</div>`;
+        return;
+    }
+    let html='';
+    names.forEach(name=>{
+        let inSum=0,outSum=0;
+        data[mode].records.forEach(r=>{
+            if(r.person&&r.person.trim()===name){
+                if(r.type==='income') inSum+=Number(r.amount);
+                else outSum+=Number(r.amount);
+            }
+        });
+        const netLoss = outSum - inSum;
+        const loss = netLoss > 0 ? netLoss : 0;
+        const netGain = inSum - outSum;
+        const gain = netGain > 0 ? netGain : 0;
+        const netProfit = inSum - outSum;
+        const lossClass=netProfit>=0?'profit-positive':'profit-negative';
+        html+=`
+        <div class="person-item">
+            <div class="person-name">${name}</div>
+            <div class="person-in">转入：${inSum.toFixed(2)}</div>
+            <div class="person-out">转出：${outSum.toFixed(2)}</div>
+            <div class="person-profit ${lossClass}">亏损：${loss.toFixed(2)}</div>
+            <div class="person-profit profit-positive">盈利：${gain.toFixed(2)}</div>
+        </div>`;
+    });
+    wrap.innerHTML=html;
+}
+
+//添加本金
+function addCapital(mode){
+    const suffix = mode==='online'?'Online':'Offline';
+    const inputEl=document.getElementById('capital'+suffix+'Input');
+    const val=parseFloat(inputEl.value);
+    if(isNaN(val)||val<=0){
+        alert("请输入有效的大于0的本金金额");
+        return;
+    }
+    data[mode].capital += val;
+    saveAllData();
+    inputEl.value='';
+    renderPage(mode);
+}
+
+//扣减本金
+function subCapital(mode){
+    const suffix = mode==='online'?'Online':'Offline';
+    const inputEl=document.getElementById('capital'+suffix+'Input');
+    const val=parseFloat(inputEl.value);
+    if(isNaN(val)||val<=0){
+        alert("请输入有效的大于0的扣减金额");
+        return;
+    }
+    if(data[mode].capital < val){
+        alert(`当前本金${data[mode].capital.toFixed(2)}，不足扣减${val.toFixed(2)}`);
+        return;
+    }
+    data[mode].capital -= val;
+    saveAllData();
+    inputEl.value='';
+    renderPage(mode);
+}
+
+//渲染普通录入页面
+function renderPage(mode){
+    if(mode === 'query'){
+        renderQueryPage();
+        return;
+    }
+    const suffix = mode==='online'?'Online':'Offline';
+    fillPersonSelect(mode);
+    renderPersonSummary(mode);
+    let totalIncome=0,totalPay=0;
+    data[mode].records.forEach(r=>{
+        if(r.type==='income') totalIncome+=Number(r.amount);
+        else totalPay+=Number(r.amount);
+    });
+    const bal=data[mode].capital + (totalIncome - totalPay);
+
+    document.getElementById('totalCapital'+suffix).innerText=data[mode].capital.toFixed(2);
+    document.getElementById('totalIncome'+suffix).innerText=totalIncome.toFixed(2);
+    document.getElementById('totalPay'+suffix).innerText=totalPay.toFixed(2);
+    document.getElementById('balance'+suffix).innerText=bal.toFixed(2);
+
+    const selectedPerson = filterSelected[mode];
+    let showRecords=[...data[mode].records];
+    if(selectedPerson !== null){
+        showRecords=showRecords.filter(r=> r.person && r.person.trim() === selectedPerson);
+    }
+
+    const wrap=document.getElementById('listWrap'+suffix);
+    if(showRecords.length===0){
+        wrap.innerHTML=`<div class="empty">📭 暂无交易记录</div>`;
+        return;
+    }
+    let html='';
+    [...showRecords].reverse().forEach((item)=>{
+        const realIdx=data[mode].records.findIndex(x=>
+            x.tradeDate===item.tradeDate&&
+            x.tradeTime===item.tradeTime&&
+            x.amount===item.amount&&
+            x.person===item.person
+        );
+        const tagClass=item.type==='income'?'tag-in':'tag-out';
+        const sign=item.type==='income'?'+':'-';
+        html+=`
+        <div class="list-item">
+            <div class="left">
+                <span class="tag ${tagClass}">${item.type==='income'?'收入':'支出'}</span>
+                ${item.person?`<span class="tag">👤${item.person}</span>`:""}
+                <div>${item.desc||'无备注'}</div>
+                <div style="font-size:12px;color:#888">${item.tradeDate||""} ${item.tradeTime||""}</div>
+            </div>
+            <div>
+                <span class="money">${sign}${Number(item.amount).toFixed(2)}</span>
+                <button class="del" onclick="delRecord('${mode}',${realIdx})">删除</button>
+            </div>
+        </div>`;
+    });
+    wrap.innerHTML=html;
+}
+
+//渲染归档查询页面，按月分组展示
+function renderQueryPage(){
+    const container = document.getElementById("archiveContainer");
+    const keys = Object.keys(archiveData).sort().reverse();
+    if(keys.length===0){
+        container.innerHTML = `<div class="box"><div class="empty">暂无归档数据</div></div>`;
+        return;
+    }
+    let allHtml = "";
+    keys.forEach(ym=>{
+        const group = archiveData[ym];
+        allHtml += `<div class="archive-group">
+            <div class="archive-header">📅 ${ym} 归档</div>
+            <div style="padding:10px">
+                <h4 style="margin:8px 0">线上记录</h4>`;
+        if(group.online.length===0){
+            allHtml += `<div class="empty">该月线上无记录</div>`;
+        }else{
+            [...group.online].reverse().forEach(item=>{
+                const tagClass=item.type==='income'?'tag-in':'tag-out';
+                const sign=item.type==='income'?'+':'-';
+                allHtml +=`
+                <div class="list-item">
+                    <div class="left">
+                        <span class="tag ${tagClass}">${item.type==='income'?'收入':'支出'}</span>
+                        ${item.person?`<span class="tag">👤${item.person}</span>`:""}
+                        <div>${item.desc||'无备注'}</div>
+                        <div style="font-size:12px;color:#888">${item.tradeDate||""} ${item.tradeTime||""}</div>
+                    </div>
+                    <div><span class="money">${sign}${Number(item.amount).toFixed(2)}</span></div>
+                </div>`;
+            })
+        }
+        allHtml += `<h4 style="margin:16px 0 8px 0">线下记录</h4>`;
+        if(group.offline.length===0){
+            allHtml += `<div class="empty">该月线下无记录</div>`;
+        }else{
+            [...group.offline].reverse().forEach(item=>{
+                const tagClass=item.type==='income'?'tag-in':'tag-out';
+                const sign=item.type==='income'?'+':'-';
+                allHtml +=`
+                <div class="list-item">
+                    <div class="left">
+                        <span class="tag ${tagClass}">${item.type==='income'?'收入':'支出'}</span>
+                        ${item.person?`<span class="tag">👤${item.person}</span>`:""}
+                        <div>${item.desc||'无备注'}</div>
+                        <div style="font-size:12px;color:#888">${item.tradeDate||""} ${item.tradeTime||""}</div>
+                    </div>
+                    <div><span class="money">${sign}${Number(item.amount).toFixed(2)}</span></div>
+                </div>`;
+            })
+        }
+        allHtml += `</div></div>`;
+    });
+    container.innerHTML = allHtml;
+}
+
+//新增交易记录
+function addRecord(mode){
+    const suffix = mode==='online'?'Online':'Offline';
+    const type=document.getElementById('type'+suffix).value;
+    const amount=parseFloat(document.getElementById('amount'+suffix).value);
+    const selPerson=document.getElementById('personSelect'+suffix).value.trim();
+    const inpPerson=document.getElementById('personInput'+suffix).value.trim();
+    const person=inpPerson||selPerson;
+    const tradeDate=document.getElementById('tradeDate'+suffix).value;
+    const tradeTime=document.getElementById('tradeTime'+suffix).value;
+    const desc=document.getElementById('desc'+suffix).value.trim();
+
+    if(isNaN(amount)||amount<=0){
+        alert("请输入有效的金额");
+        return;
+    }
+    if(!tradeDate||!tradeTime){
+        alert("请选择交易日期和时间");
+        return;
+    }
+    data[mode].records.push({
+        type,amount,person,tradeDate,tradeTime,desc
+    });
+    saveAllData();
+    document.getElementById('amount'+suffix).value='';
+    document.getElementById('personInput'+suffix).value='';
+    document.getElementById('personSelect'+suffix).value='';
+    document.getElementById('tradeDate'+suffix).value='';
+    document.getElementById('tradeTime'+suffix).value='';
+    document.getElementById('desc'+suffix).value='';
+    document.getElementById('amount'+suffix).focus();
+    renderPage(mode);
+}
+
+//删除记录
+function delRecord(mode,idx){
+    if(!confirm("确定删除这条交易记录？")) return;
+    data[mode].records.splice(idx,1);
+    saveAllData();
+    renderPage(mode);
+}
+
+//点击空白关闭下拉
+document.addEventListener('click',function(e){
+    if(!e.target.closest('.multi-select-wrap')){
+        closeAllFilterPanel();
+    }
+})
+
+//初始化时间
+(function initTime(){
+    const {dateStr,timeStr}=getNowDateTime();
+    document.getElementById('tradeDateOnline').value=dateStr;
+    document.getElementById('tradeTimeOnline').value=timeStr;
+    document.getElementById('tradeDateOffline').value=dateStr;
+    document.getElementById('tradeTimeOffline').value=timeStr;
+    //页面加载完成执行自动归档检测
+    checkAutoArchive();
+})();
+
+renderPage('online');
+</script>
+</body>
+</html>
